@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>AI Tic-Tac-Toe</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+}
+
+.game-container {
+    width: 420px;
+    max-width: 95%;
+    padding: 25px;
+    text-align: center;
+    background: rgba(255,255,255,0.12);
+    border-radius: 20px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+}
+
+h1 {
+    margin-bottom: 8px;
+    font-size: 32px;
+}
+
+.subtitle {
+    margin-bottom: 20px;
+    opacity: 0.85;
+}
+
+.controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
+select,
+button {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 15px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+select {
+    background: white;
+    color: #333;
+}
+
+.new-game {
+    background: #ffca28;
+    color: #222;
+    font-weight: bold;
+}
+
+.scoreboard {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 20px;
+    background: rgba(0,0,0,0.15);
+    padding: 12px;
+    border-radius: 12px;
+}
+
+.score {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.score span:last-child {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.board {
+    width: 300px;
+    height: 300px;
+    max-width: 100%;
+    margin: auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.cell {
+    background: rgba(255,255,255,0.9);
+    border-radius: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 55px;
+    font-weight: bold;
+    color: #333;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.cell:hover {
+    transform: scale(1.03);
+    background: white;
+}
+
+.cell.x {
+    color: #e53935;
+}
+
+.cell.o {
+    color: #3949ab;
+}
+
+.status {
+    margin-top: 20px;
+    min-height: 25px;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+@media(max-width: 400px) {
+    .game-container {
+        padding: 18px;
+    }
+
+    .board {
+        width: 270px;
+        height: 270px;
+    }
+
+    .cell {
+        font-size: 45px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="game-container">
+
+    <h1>🤖 Tic-Tac-Toe</h1>
+    <p class="subtitle">Human vs AI</p>
+
+    <div class="controls">
+
+        <select id="difficulty">
+            <option value="easy">Easy AI</option>
+            <option value="medium">Medium AI</option>
+            <option value="hard" selected>Hard AI</option>
+        </select>
+
+        <button class="new-game" onclick="newGame()">
+            New Game
+        </button>
+
+    </div>
+
+    <div class="scoreboard">
+
+        <div class="score">
+            <span>You ❌</span>
+            <span id="humanScore">0</span>
+        </div>
+
+        <div class="score">
+            <span>Draw 🤝</span>
+            <span id="drawScore">0</span>
+        </div>
+
+        <div class="score">
+            <span>AI ⭕</span>
+            <span id="aiScore">0</span>
+        </div>
+
+    </div>
+
+    <div id="board" class="board"></div>
+
+    <div id="status" class="status">
+        Your turn!
+    </div>
+
+</div>
+
+<script>
+
+const boardElement = document.getElementById("board");
+const statusElement = document.getElementById("status");
+const difficultyElement = document.getElementById("difficulty");
+
+let board = ["", "", "", "", "", "", "", ""];
+
+let human = "X";
+let ai = "O";
+
+let gameOver = false;
+
+let humanScore = 0;
+let aiScore = 0;
+let drawScore = 0;
+
+
+// -----------------------------
+// CREATE BOARD
+// -----------------------------
+
+function createBoard() {
+
+    boardElement.innerHTML = "";
+
+    board.forEach((value, index) => {
+
+        const cell = document.createElement("div");
+
+        cell.classList.add("cell");
+
+        cell.textContent = value;
+
+        if (value === "X") {
+            cell.classList.add("x");
+        }
+
+        if (value === "O") {
+            cell.classList.add("o");
+        }
+
+        cell.addEventListener("click", () => humanMove(index));
+
+        boardElement.appendChild(cell);
+
+    });
+}
+
+
+// -----------------------------
+// HUMAN MOVE
+// -----------------------------
+
+function humanMove(index) {
+
+    if (gameOver || board[index] !== "") {
+        return;
+    }
+
+    board[index] = human;
+
+    createBoard();
+
+    let result = checkWinner(board);
+
+    if (result !== null) {
+        endGame(result);
+        return;
+    }
+
+    statusElement.textContent = "AI is thinking...";
+
+    setTimeout(() => {
+
+        aiMove();
+
+    }, 400);
+}
+
+
+// -----------------------------
+// AI MOVE
+// -----------------------------
+
+function aiMove() {
+
+    if (gameOver) {
+        return;
+    }
+
+    const difficulty = difficultyElement.value;
+
+    let move;
+
+    if (difficulty === "easy") {
+
+        move = randomMove();
+
+    }
+    else if (difficulty === "medium") {
+
+        // Sometimes random, sometimes smart
+        if (Math.random() < 0.5) {
+            move = randomMove();
+        } else {
+            move = bestMove();
+        }
+
+    }
+    else {
+
+        // Hard = Minimax
+        move = bestMove();
+
+    }
+
+    if (move !== -1) {
+
+        board[move] = ai;
+
+    }
+
+    createBoard();
+
+    let result = checkWinner(board);
+
+    if (result !== null) {
+
+        endGame(result);
+
+        return;
+
+    }
+
+    statusElement.textContent = "Your turn!";
+
+}
+
+
+// -----------------------------
+// RANDOM AI
+// -----------------------------
+
+function randomMove() {
+
+    const available = [];
+
+    for (let i = 0; i < board.length; i++) {
+
+        if (board[i] === "") {
+            available.push(i);
+        }
+
+    }
+
+    if (available.length === 0) {
+        return -1;
+    }
+
+    return available[
+        Math.floor(Math.random() * available.length)
+    ];
+}
+
+
+// -----------------------------
+// MINIMAX AI
+// -----------------------------
+
+function bestMove() {
+
+    let bestScore = -Infinity;
+
+    let move = -1;
+
+    for (let i = 0; i < board.length; i++) {
+
+        if (board[i] === "") {
+
+            board[i] = ai;
+
+            let score = minimax(board, 0, false);
+
+            board[i] = "";
+
+            if (score > bestScore) {
+
+                bestScore = score;
+
+                move = i;
+
+            }
+
+        }
+
+    }
+
+    return move;
+}
+
+
+function minimax(currentBoard, depth, isMaximizing) {
+
+    let result = checkWinner(currentBoard);
+
+    if (result !== null) {
+
+        if (result === ai) {
+            return 10 - depth;
+        }
+
+        if (result === human) {
+            return depth - 10;
+        }
+
+        return 0;
+    }
+
+
+    if (isMaximizing) {
+
+        let bestScore = -Infinity;
+
+        for (let i = 0; i < currentBoard.length; i++) {
+
+            if (currentBoard[i] === "") {
+
+                currentBoard[i] = ai;
+
+                let score = minimax(
+                    currentBoard,
+                    depth + 1,
+                    false
+                );
+
+                currentBoard[i] = "";
+
+                bestScore = Math.max(
+                    bestScore,
+                    score
+                );
+            }
+        }
+
+        return bestScore;
+
+    }
+
+    else {
+
+        let bestScore = Infinity;
+
+        for (let i = 0; i < currentBoard.length; i++) {
+
+            if (currentBoard[i] === "") {
+
+                currentBoard[i] = human;
+
+                let score = minimax(
+                    currentBoard,
+                    depth + 1,
+                    true
+                );
+
+                currentBoard[i] = "";
+
+                bestScore = Math.min(
+                    bestScore,
+                    score
+                );
+            }
+        }
+
+        return bestScore;
+    }
+}
+
+
+// -----------------------------
+// CHECK WINNER
+// -----------------------------
+
+function checkWinner(b) {
+
+    const winningPatterns = [
+
+        [0, 1, 2],
+        [3, 4, 5],
+        [6, 7, 8],
+
+        [0, 3, 6],
+        [1, 4, 7],
+        [2, 5, 8],
+
+        [0, 4, 8],
+        [2, 4, 6]
+
+    ];
+
+
+    for (let pattern of winningPatterns) {
+
+        const [a, bIndex, c] = pattern;
+
+        if (
+            b[a] !== "" &&
+            b[a] === b[bIndex] &&
+            b[a] === b[c]
+        ) {
+
+            return b[a];
+
+        }
+
+    }
+
+
+    if (!b.includes("")) {
+        return "draw";
+    }
+
+    return null;
+}
+
+
+// -----------------------------
+// END GAME
+// -----------------------------
+
+function endGame(result) {
+
+    gameOver = true;
+
+    if (result === human) {
+
+        humanScore++;
+
+        document.getElementById(
+            "humanScore"
+        ).textContent = humanScore;
+
+        statusElement.textContent =
+            "🎉 You Win!";
+
+    }
+
+    else if (result === ai) {
+
+        aiScore++;
+
+        document.getElementById(
+            "aiScore"
+        ).textContent = aiScore;
+
+        statusElement.textContent =
+            "🤖 AI Wins!";
+
+    }
+
+    else {
+
+        drawScore++;
+
+        document.getElementById(
+            "drawScore"
+        ).textContent = drawScore;
+
+        statusElement.textContent =
+            "🤝 It's a Draw!";
+
+    }
+}
+
+
+// -----------------------------
+// NEW GAME
+// -----------------------------
+
+function newGame() {
+
+    board = [
+        "", "", "",
+        "", "", "",
+        "", "", ""
+    ];
+
+    gameOver = false;
+
+    statusElement.textContent =
+        "Your turn!";
+
+    createBoard();
+}
+
+
+// -----------------------------
+// START GAME
+// -----------------------------
+
+createBoard();
+
+</script>
+
+</body>
+</html>
